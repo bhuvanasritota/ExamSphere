@@ -1,0 +1,26 @@
+# ClusterIP Services for the backend and frontend Deployments.
+# (Postgres/Redis/RabbitMQ each define their own Service alongside their
+# Deployment/StatefulSet manifest -- see postgres.yaml, redis.yaml, rabbitmq.yaml.)
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+  namespace: examsphere
+spec:
+  selector:
+    app: backend
+  ports:
+    - port: 8000
+      targetPort: 8000
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: examsphere
+spec:
+  selector:
+    app: frontend
+  ports:
+    - port: 80
+      targetPort: 80

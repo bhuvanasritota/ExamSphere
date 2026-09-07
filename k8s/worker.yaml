@@ -1,0 +1,52 @@
+# Celery worker Deployment for asynchronous coding evaluation / plagiarism
+# detection / analytics jobs.
+#
+# STATUS: this manifest is FORWARD-LOOKING. There is currently no Celery
+# app in the codebase (backend/app/workers/ contains only an empty
+# __init__.py) -- coding submissions are evaluated synchronously in the
+# request today (see app/services/code_execution_service.py and
+# docs/SECURITY.md). Do not deploy this until:
+#   1. A Celery app is defined (e.g. app/workers/celery_app.py) with tasks
+#      registered for code execution / plagiarism / analytics.
+#   2. The command below is updated to point at that app.
+#   3. The sandboxing story is hardened per docs/SECURITY.md's documented
+#      upgrade path (ephemeral, network-disabled containers per submission)
+#      -- moving execution into a long-lived worker process without also
+#      hardening isolation just relocates the same MVP-level risk.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+  namespace: examsphere
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: worker
+  template:
+    metadata:
+      labels:
+        app: worker
+    spec:
+      containers:
+        - name: worker
+          image: examsphere-backend:latest  # same image as the backend -- shares app code
+          command: ["celery", "-A", "app.workers.celery_app", "worker", "--loglevel=info"]
+          envFrom:
+            - configMapRef:
+                name: examsphere-config
+            - secretRef:
+                name: examsphere-secrets
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: examsphere-secrets
+                  key: DATABASE_URL
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "256Mi"
+            limits:
+              cpu: "1"
+              memory: "1Gi"

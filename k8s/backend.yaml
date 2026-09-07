@@ -1,0 +1,56 @@
+# FastAPI backend. Single replica by default -- see docs/KUBERNETES.md and
+# docs/ARCHITECTURE.md for why: the WebSocket connection manager
+# (app/websocket/manager.py) is currently in-memory and single-process, so
+# scaling this past 1 replica requires moving it to a Redis pub/sub-backed
+# registry first, or a student's timer WebSocket connection can silently
+# miss ticks if it lands on a different replica than expected.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: examsphere
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      containers:
+        - name: backend
+          image: examsphere-backend:latest  # replace with your registry path, e.g. registry.example.com/examsphere-backend:v1
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: examsphere-config
+            - secretRef:
+                name: examsphere-secrets
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: examsphere-secrets
+                  key: DATABASE_URL
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 20
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "256Mi"
+            limits:
+              cpu: "1"
+              memory: "512Mi"

@@ -1,0 +1,40 @@
+# Frontend: the Vite-built static SPA served via nginx (see frontend/Dockerfile).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: examsphere
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: frontend
+  template:
+    metadata:
+      labels:
+        app: frontend
+    spec:
+      containers:
+        - name: frontend
+          image: examsphere-frontend:latest  # replace with your registry path; build with --build-arg VITE_API_BASE_URL=https://api.yourdomain.com/api/v1
+          ports:
+            - containerPort: 80
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 80
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "64Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"

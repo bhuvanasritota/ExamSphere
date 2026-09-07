@@ -1,0 +1,48 @@
+# Ingress routing external traffic to the frontend and backend.
+#
+# Written for nginx-ingress-controller + cert-manager. If your cluster uses
+# a different ingress controller (Traefik, a cloud-provider-specific one,
+# etc.), update the `ingressClassName` and annotations accordingly -- see
+# docs/KUBERNETES.md's note on deciding this before writing/applying.
+#
+# Replace examsphere.example.com with your real domain before applying.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: examsphere
+  namespace: examsphere
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - examsphere.example.com
+      secretName: examsphere-tls
+  rules:
+    - host: examsphere.example.com
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: backend
+                port:
+                  number: 8000
+          - path: /ws
+            pathType: Prefix
+            backend:
+              service:
+                name: backend
+                port:
+                  number: 8000
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  number: 80

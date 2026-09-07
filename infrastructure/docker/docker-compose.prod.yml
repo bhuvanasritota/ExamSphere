@@ -1,0 +1,64 @@
+# Production-oriented overrides for docker-compose.yml -- use alongside the
+# base file rather than replacing it:
+#
+#   docker compose -f docker-compose.yml -f infrastructure/docker/docker-compose.prod.yml up -d
+#
+# Differences from the base (dev) compose file:
+#   - Explicit restart policy
+#   - Resource limits, so one runaway container can't starve the others on
+#     a single host (this matters more here than in Kubernetes, since
+#     docker-compose has no scheduler to fall back on)
+#   - Ports bound to localhost only, on the assumption that a reverse proxy
+#     (see infrastructure/nginx/) is the public entry point on this host
+#
+# NOT exercised end-to-end in this environment (see docs/TROUBLESHOOTING.md
+# for why Docker couldn't be run live here) -- validate on your target host
+# before relying on it.
+
+services:
+  postgres:
+    restart: always
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+
+  redis:
+    restart: always
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
+
+  rabbitmq:
+    restart: always
+    ports:
+      - "127.0.0.1:${RABBITMQ_PORT:-5672}:5672"
+      - "127.0.0.1:${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+
+  backend:
+    restart: always
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+
+  frontend:
+    restart: always
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M

@@ -1,0 +1,11 @@
+{
+  "name": "examsphere-e2e",
+  "private": true,
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.47.0",
+    "@types/node": "^20.14.0"
+  }
+}
